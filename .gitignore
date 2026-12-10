@@ -1,0 +1,13 @@
+# данные — в общей папке yat19_data, не в git
+data/
+yat19_data/
+runs/
+*.zip
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# веса: в репозитории хранятся только models/*.pt
+*.pt
+!models/*.pt
