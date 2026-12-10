@@ -1,0 +1,22 @@
+{
+  "pages": 5000,
+  "color_pages": 2671,
+  "gray_pages": 2329,
+  "orig_width_median": 3500.0,
+  "orig_height_median": 2868.5,
+  "text_lines_total": 331775,
+  "text_lines_per_page_mean": 66.4,
+  "pages_without_text_lines": 0,
+  "archives": {
+    "4": 2279,
+    "62": 833,
+    "8": 544,
+    "72": 363,
+    "88": 308,
+    "79": 224,
+    "48": 205,
+    "11": 202,
+    "35": 42
+  },
+  "fonds": 26
+}
