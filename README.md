@@ -103,3 +103,117 @@ python src/generate_candidates.py
 
 Где скрипты ищут данные: переменная окружения `YAT19_DATA` → папка `../yat19_data` рядом с
 репозиторием → `./data` внутри репозитория.
+
+---
+
+# Этап 2. Разметка печатей и подписей
+
+**Участник:** Мышенин Е.М.
+**Предыдущий этап:** подготовка данных (Зайцева А.Ю.). **Следующий этап:** модель (Липатова В.Г.).
+
+
+Получаем разметку печатей и подписей: проверяем кандидатов этапа 1, размечаем ручную затравку,
+размечаем подписи с помощью черновой модели и доразмечаем пропущенное.
+
+## Правила разметки
+
+| Класс | Размечаем | Не размечаем |
+|---|---|---|
+| `stamp` (печать) | любой оттиск печати или штампа: чернильный, сургучный, рельефный; штемпель гербовой бумаги; архивные штампы | типографский герб в шапке бланка, гербовые марки, цветовые шкалы сканера |
+| `signature` (подпись) | собственноручная подпись: темнее и жирнее основного текста, с росчерком; со словом должности; красные пометки-парафы в описях; последняя строка резолюции на полях | текст, переписанный писцом; номера листов, пометы |
+
+Одна рамка на объект, целиком, с минимальным полем.
+
+## Состав
+
+| Скрипт | Что делает |
+|---|---|
+| `src/review_candidates.py` | листы-сетки кандидатов (`sheets`), отметка верных (`mark`), перенос принятых в разметку (`apply`) |
+| `src/annotations_io.py` | обмен ручной разметкой с Label Studio (`ls-export`, `ls-import`) |
+| `src/preannotate.py` | черновая модель на ручной затравке → кандидаты подписей от модели; режим `--relabel` — доразметка пропущенных объектов моделью участника 3 |
+
+Нужно из общей папки `yat19_data/`: `prepared/` и `candidates/candidates.csv` (этап 1).
+Результат — `yat19_data/annotations/`:
+
+| Файл | Содержимое |
+|---|---|
+| `from_candidates.csv` | печати, подтверждённые среди кандидатов CV |
+| `manual.csv`, `manual_pages.txt` | ручная разметка и список страниц, размеченных вручную целиком |
+| `from_model.csv`, `model_pages.txt` | объекты, подтверждённые среди предложений черновой модели, и просмотренные страницы |
+| `from_relabel*_candidates.csv` | объекты, добавленные при доразметке |
+
+Копия итоговой разметки лежит в папке `annotations/` (для истории изменений).
+
+## Запуск
+
+```bash
+# 1. печати: листы кандидатов → отметить номера верных ячеек → применить
+python src/review_candidates.py sheets --cls stamp
+python src/review_candidates.py mark --sheet stamp_000 --label stamp --accept 26 27 29 43
+python src/review_candidates.py apply
+
+# 2. ручная затравка подписей (Label Studio)
+python src/annotations_io.py ls-export --pages pages.txt
+python src/annotations_io.py ls-import --json export.json
+
+# 3. подписи: черновая модель на затравке → проверка её предложений
+python src/preannotate.py --n-random 300
+python src/review_candidates.py --candidates data/candidates/model_candidates.csv sheets --cls signature
+python src/review_candidates.py --candidates data/candidates/model_candidates.csv mark --sheet model_signature_000 --label signature --accept 3 8 15
+python src/review_candidates.py --candidates data/candidates/model_candidates.csv apply
+
+# 4. доразметка (после того как участник 3 обучил модель)
+python src/preannotate.py --relabel
+python src/review_candidates.py --candidates data/candidates/relabel_candidates.csv sheets --cls signature
+python src/review_candidates.py --candidates data/candidates/relabel_candidates.csv mark --sheet relabel_signature_000 --label signature --accept 1 5 9
+python src/review_candidates.py --candidates data/candidates/relabel_candidates.csv apply
+```
+
+Путь `data/candidates/...` в `--candidates` указывайте относительно общей папки, если она не внутри
+репозитория (например, `../yat19_data/candidates/model_candidates.csv`).
+Модель для `--relabel` берётся из `--seed-model`, иначе из `yat19_data/models/best.pt` (её туда кладёт
+`train.py` участника 3), иначе черновая `models/draft.pt`.
+
+## Параметры запуска
+
+| Скрипт | Параметр | По умолчанию | Смысл |
+|---|---|---|---|
+| `review_candidates.py sheets` | `--cols`, `--rows`, `--cell` | 12, 9, 150 | размер листа-сетки и ячейки, px |
+| | `--min-score` | 0 | не показывать кандидатов с меньшей уверенностью |
+| | `--skip-known` | выкл. | не показывать то, что уже есть в разметке |
+| `preannotate.py` | `--n-random` | 300 | случайные страницы без печатей в обучение черновой модели |
+| | `--epochs` | 50 | эпох обучения черновой модели |
+| | `--imgsz` | 640 | размер входа YOLO |
+| | `--conf` | 0,03 | низкий порог: лучше лишний кандидат, чем пропуск |
+| | `--relabel`, `--cls` | выкл., signature | режим доразметки и класс |
+
+## Результаты этапа
+
+Разметка по источникам (`annotations/`):
+
+| Файл | Источник | Печатей | Подписей | Страниц |
+|---|---|---|---|---|
+| `from_candidates.csv` | проверка кандидатов CV (2 175 просмотрено) | 371 | — | 354 |
+| `manual.csv` | ручная разметка: затравка 31 стр. + проверка 60 стр. | 62 | 214 | 72 |
+| `from_model.csv` | проверка предложений черновой модели (2 340 рамок) | 77 | 392 | 177 |
+| `from_relabel_candidates.csv` | доразметка, раунд 1 | — | 177 | 99 |
+| `from_relabel1_candidates.csv` | доразметка, раунд 2 | — | 186 | 114 |
+
+После объединения и удаления дублей (этап 3): **671 полностью проверенная страница, 452 печати и 740 подписей**.
+
+### Как выглядит проверка
+
+`review_candidates.py sheets` собирает кандидатов в листы-сетки по 108 ячеек (`data/review/sheets/`).
+Номера верных ячеек передаются в `mark`, команда `apply` переносит принятые рамки в разметку.
+За всю работу проверено 51 лист: 21 лист кандидатов печатей, 22 листа предложений черновой модели
+и 8 листов доразметки.
+
+## Веса модели
+
+`models/draft.pt` — черновая модель YOLO11n, обученная на ручной затравке; нужна только для
+предразметки подписей. Итоговый детектор обучается на этапе 3.
+
+## Передача следующему этапу
+
+Передать участнику 3 папку `yat19_data/annotations/` (вместе с остальной общей папкой).
+Датасеты и большие файлы в репозиторий не загружаются.
