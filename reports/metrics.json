@@ -1,0 +1,25 @@
+{
+  "split": "test",
+  "model": "models/best.pt",
+  "imgsz": 640,
+  "all": {
+    "precision": 0.5537,
+    "recall": 0.6483,
+    "mAP50": 0.5979,
+    "mAP50_95": 0.3684
+  },
+  "per_class": {
+    "stamp": {
+      "precision": 0.7546,
+      "recall": 0.9701,
+      "mAP50": 0.9312,
+      "mAP50_95": 0.6271
+    },
+    "signature": {
+      "precision": 0.3528,
+      "recall": 0.3264,
+      "mAP50": 0.2646,
+      "mAP50_95": 0.1096
+    }
+  }
+}
