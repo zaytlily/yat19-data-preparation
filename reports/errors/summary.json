@@ -1,0 +1,51 @@
+{
+  "split": "test",
+  "conf": 0.25,
+  "iou": 0.5,
+  "classes": {
+    "stamp": {
+      "tp": 63,
+      "fp": 14,
+      "fn": 4,
+      "precision": 0.818,
+      "recall": 0.94,
+      "f1": 0.875,
+      "recall_by_size": {
+        "small": [
+          1.0,
+          3
+        ],
+        "medium": [
+          0.917,
+          24
+        ],
+        "large": [
+          0.95,
+          40
+        ]
+      }
+    },
+    "signature": {
+      "tp": 31,
+      "fp": 17,
+      "fn": 121,
+      "precision": 0.646,
+      "recall": 0.204,
+      "f1": 0.31,
+      "recall_by_size": {
+        "small": [
+          0.143,
+          14
+        ],
+        "medium": [
+          0.245,
+          94
+        ],
+        "large": [
+          0.136,
+          44
+        ]
+      }
+    }
+  }
+}
